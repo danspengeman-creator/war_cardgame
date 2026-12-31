@@ -86,6 +86,11 @@ h1{margin:0;font-size:clamp(22px,5vw,38px);letter-spacing:2px;text-shadow:0 3px 
 .overlay{justify-content:flex-start;gap:8px}.overlay h2{font-size:32px}.bigbtn{padding:8px 18px;font-size:18px}
 .bigav{width:80px!important}}
 @media (max-width:420px){#banner{letter-spacing:1px}.tbtn{padding:5px 9px;font-size:13px}}
+.pk{display:flex;flex-direction:column;align-items:center;gap:2px;background:#0004;border:3px solid #fff5;border-radius:16px;padding:6px 8px;cursor:pointer;color:#fff;font-family:inherit;font-weight:800;font-size:clamp(12px,2.8vw,16px);width:clamp(64px,15vw,90px);font-size:clamp(11px,2.6vw,15px);overflow:hidden}
+.pk .pa{width:clamp(38px,9vw,56px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid var(--pc)}
+.pk.on{background:var(--pc);border-color:#fff;transform:scale(1.08)}
+.pk.off{opacity:.3;cursor:not-allowed}
+@media (max-height:500px){.pk{padding:3px 6px}.pk .pa{width:34px}}
 </style>
 </head>
 <body>
@@ -114,22 +119,13 @@ h1{margin:0;font-size:clamp(22px,5vw,38px);letter-spacing:2px;text-shadow:0 3px 
 </div>
 
 <div class="overlay" id="menu">
-  <h2>⚔️ WAR! ⚔️</h2>
-  <div id="menuMain" class="pick" style="gap:14px">
-    <p>Highest card wins. Tie? That means WAR!</p>
-    <button class="bigbtn pink" id="m2p">👧 Lillian vs Nolan 👦</button>
-    <button class="bigbtn gray" id="mcpu">🤖 Play the Computer</button>
-    <p style="margin-top:6px">How long a game?</p>
-    <div class="row"><button class="chip on" data-n="10">Quick (10 each)</button><button class="chip" data-n="26">Full deck (26 each)</button></div>
-  </div>
-  <div id="menuWho" class="pick hidden" style="display:none">
-    <p>Who is playing against the computer?</p>
-    <div class="row">
-      <div class="pick"><div class="bigav" id="whoL"></div><button class="bigbtn pink" style="min-width:150px" id="pickL">Lillian</button></div>
-      <div class="pick"><div class="bigav" id="whoN"></div><button class="bigbtn blue" style="min-width:150px" id="pickN">Nolan</button></div>
-    </div>
-    <button class="chip" id="whoBack">← Back</button>
-  </div>
+  <h2>&#9876;&#65039; WAR! &#9876;&#65039;</h2>
+  <p>Highest card wins. Tie? That means WAR!</p>
+  <div class="pick" style="gap:6px"><p>Who is playing on the left?</p><div class="row" id="pickersL"></div></div>
+  <div class="pick" style="gap:6px"><p>Who is playing on the right?</p><div class="row" id="pickersR"></div></div>
+  <p>How long a game?</p>
+  <div class="row"><button class="chip on" data-n="10">Quick (10 each)</button><button class="chip" data-n="26">Full deck (26 each)</button></div>
+  <button class="bigbtn gold" id="startBtn">&#9654; Play!</button>
 </div>
 
 <div class="overlay hidden" id="end">
@@ -161,6 +157,21 @@ function svgAvatar(kind){
     ${face}
     <circle cx="38" cy="88" r="8" fill="#fff" stroke="#c1272d" stroke-width="1.5"/><path d="M33 84 q4 4 0 8 M43 84 q-4 4 0 8" stroke="#c1272d" stroke-width="1.5" fill="none"/>
     <rect x="52" y="76" width="6" height="22" rx="3" fill="#c98a4b" transform="rotate(30 55 87)"/></svg>`;
+  const G={
+    maybelle:{bg:'#d5f5e0',shirt:'#22c55e',skin:'#f7cfae',hair:'#c9a15b',style:'long'},
+    mom:{bg:'#ecdcff',shirt:'#a855f7',skin:'#f3c6a3',hair:'#5a3a22',style:'bob'},
+    dad:{bg:'#ffe3cc',shirt:'#f97316',skin:'#eebf9a',hair:'#3d2b1f',style:'short',beard:true},
+    guest:{bg:'#d3f4f0',shirt:'#14b8a6',skin:'#e8c4a0',hair:'#555',style:'short',star:true}}[kind];
+  if(G){
+    let back='',top='';
+    if(G.style==='long'){back=`<path d="M24 44 Q22 90 34 92 L66 92 Q78 90 76 44Z" fill="${G.hair}"/>`;top=`<path d="M27 44 Q26 18 50 18 Q74 18 73 44 Q66 30 50 30 Q34 30 27 44Z" fill="${G.hair}"/>`}
+    else if(G.style==='bob'){back=`<path d="M25 46 Q22 74 34 76 L66 76 Q78 74 75 46Z" fill="${G.hair}"/>`;top=`<path d="M27 44 Q26 18 50 18 Q74 18 73 44 Q64 28 50 30 Q36 28 27 44Z" fill="${G.hair}"/>`}
+    else top=`<path d="M27 42 Q24 16 50 17 Q76 16 73 42 Q70 30 60 28 Q50 34 40 28 Q30 30 27 42Z" fill="${G.hair}"/>`;
+    const extra=G.beard?`<path d="M31 50 Q50 78 69 50 Q62 66 50 66 Q38 66 31 50Z" fill="${G.hair}" opacity=".85"/><path d="M42 57 Q50 62 58 57" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`:'';
+    const star=G.star?`<path d="M50 80 l3 7 7 1 -5 5 1 7 -6 -4 -6 4 1 -7 -5 -5 7 -1z" fill="#ffe45e"/>`:'';
+    const fc=G.beard?face.replace(/<path d="M41 54[^>]*>/,''):face;
+    return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${G.bg}"/>${back}<path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="${G.shirt}"/>${head(G.skin)}${top}${fc}${extra}${star}</svg>`;
+  }
   return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#dfe6ee"/>
     <path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#8e9aaf"/>
     <line x1="50" y1="14" x2="50" y2="24" stroke="#555" stroke-width="3"/><circle cx="50" cy="12" r="4" fill="#ff4f4f"/>
@@ -171,6 +182,10 @@ function svgAvatar(kind){
 const KINDS={
   lillian:{name:'Lillian',color:'#ff4f9a',win:['Yay!','Sparkly!','I win!','Woo-hoo!'],lose:['Oh no!','Aw!']},
   nolan:{name:'Nolan',color:'#3b82f6',win:['Boom!','Home run!','Got it!','Yes!'],lose:['Oops!','Aw man!']},
+  maybelle:{name:'Maybelle',color:'#22c55e',win:['Yippee!','Woo!','Nice!'],lose:['Aw!']},
+  mom:{name:'Mom',color:'#a855f7',win:['Gotcha!','Mom wins!','Yes!'],lose:['Oh my!']},
+  dad:{name:'Dad',color:'#f97316',win:['Boom!','Dad wins!','Ha ha!'],lose:['Oh man!']},
+  guest:{name:'Guest',color:'#14b8a6',win:['Nice!','Yay!','Got it!'],lose:['Aw!']},
   robo:{name:'Robo',color:'#8e9aaf',win:['BEEP BOOP!','Computed!','Easy!'],lose:['Error!','Does not compute!']}
 };
 
@@ -357,15 +372,25 @@ function finish(w,capped){
 // ---------- menu wiring ----------
 function setPer(n){S.per=n;document.querySelectorAll('.chip[data-n]').forEach(c=>c.classList.toggle('on',+c.dataset.n===n))}
 document.querySelectorAll('.chip[data-n]').forEach(c=>c.onclick=()=>{sfx.pick();setPer(+c.dataset.n)});
-$('m2p').onclick=()=>{actx();sfx.pick();S.mode='2p';S.kinds={L:'lillian',R:'nolan'};startGame()};
-$('mcpu').onclick=()=>{actx();sfx.pick();$('menuMain').style.display='none';$('menuWho').style.display='flex'};
-$('whoBack').onclick=()=>{$('menuWho').style.display='none';$('menuMain').style.display='flex'};
-$('whoL').innerHTML=svgAvatar('lillian');$('whoN').innerHTML=svgAvatar('nolan');
-$('pickL').onclick=()=>{S.mode='cpu';S.kinds={L:'lillian',R:'robo'};startGame()};
-$('pickN').onclick=()=>{S.mode='cpu';S.kinds={L:'nolan',R:'robo'};startGame()};
+const PEOPLE=['lillian','nolan','maybelle','mom','dad','guest'];
+let pick={L:'lillian',R:'nolan'};
+function renderPickers(){
+  for(const side of ['L','R']){
+    const list=side==='R'?[...PEOPLE,'robo']:PEOPLE,box=$('pickers'+side);box.innerHTML='';
+    for(const k of list){
+      const b=document.createElement('button');const other=pick[side==='L'?'R':'L'];
+      b.className='pk'+(pick[side]===k?' on':'')+(other===k?' off':'');b.style.setProperty('--pc',KINDS[k].color);
+      b.innerHTML=`<div class="pa">${svgAvatar(k)}</div>${k==='robo'?'Computer':KINDS[k].name}`;
+      b.onclick=()=>{if(other===k)return;actx();sfx.pick();pick[side]=k;renderPickers()};
+      box.appendChild(b);
+    }
+  }
+}
+renderPickers();
+$('startBtn').onclick=()=>{actx();sfx.pick();S.kinds={L:pick.L,R:pick.R};S.mode=pick.R==='robo'?'cpu':'2p';startGame()};
 $('flip').onclick=()=>{actx();round()};
 $('again').onclick=()=>startGame();
-function toMenu(){gen++;busy=false;over=false;$('end').classList.add('hidden');$('menuWho').style.display='none';$('menuMain').style.display='flex';$('menu').classList.remove('hidden')}
+function toMenu(){gen++;busy=false;over=false;$('end').classList.add('hidden');$('menu').classList.remove('hidden')}
 $('toMenu').onclick=toMenu;$('menuBtn').onclick=toMenu;
 $('autoBtn').onclick=()=>{auto=!auto;$('autoBtn').classList.toggle('on',auto);document.documentElement.style.setProperty('--spd',spd());if(auto&&!busy&&!over&&$('menu').classList.contains('hidden'))round()};
 $('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').classList.toggle('on',sndOn);$('sndBtn').textContent=sndOn?'🔊':'🔇'};
