@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>War! The Card Game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--spd:1;--cw:clamp(52px,min(16vw,15vh),118px);--ch:calc(var(--cw)*1.4)}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 40%,#1f9a5a 0%,#0e6b3c 55%,#07442a 100%)}
+#app{height:100%;display:flex;flex-direction:column;padding:8px 10px;max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:clamp(22px,5vw,38px);letter-spacing:2px;text-shadow:0 3px 0 #0006;color:#ffe45e}
+.tools{display:flex;gap:6px}
+.tbtn{background:#0005;border:2px solid #fff6;color:#fff;border-radius:999px;padding:6px 12px;font-size:15px;font-weight:700;cursor:pointer}
+.tbtn.on{background:#ffe45e;color:#333;border-color:#fff}
+#table{flex:1;display:grid;grid-template-columns:1fr 2.2fr 1fr;align-items:center;min-height:0}
+.panel{display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .3s}
+.panel .name{font-size:clamp(15px,3.6vw,26px);font-weight:900;text-shadow:0 2px 0 #0007}
+.avwrap{position:relative;width:clamp(54px,14vw,110px);aspect-ratio:1}
+.avatar{width:100%;height:100%;border-radius:50%;border:4px solid var(--pc);background:#fff8;overflow:hidden;box-shadow:0 4px 0 #0005}
+.avatar.cheer{animation:cheer .8s ease}
+.avatar.sad{animation:sad .6s ease}
+@keyframes cheer{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-8deg)}50%{transform:translateY(0)}75%{transform:translateY(-10px) rotate(8deg)}}
+@keyframes sad{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bubble{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%) scale(0);background:#fff;color:#222;border-radius:14px;padding:4px 10px;font-weight:900;font-size:clamp(13px,3vw,20px);white-space:nowrap;transition:transform .25s;z-index:30;box-shadow:0 3px 0 #0004}
+.bubble.show{transform:translate(-50%,-100%) scale(1)}
+.deckwrap{position:relative;width:var(--cw);height:var(--ch)}
+.deck{position:absolute;inset:0;border-radius:10px;cursor:pointer;background:var(--back);border:3px solid #fff;transition:transform .15s}
+.deck:active{transform:scale(.95)}
+.deck.big{box-shadow:2px 2px 0 #fff,3px 3px 0 #0006,5px 5px 0 #fff,6px 6px 0 #0006,8px 8px 0 #fff,9px 9px 0 #0006,11px 11px 0 #fff,12px 12px 0 #0006}
+.deck.med{box-shadow:2px 2px 0 #fff,3px 3px 0 #0006,5px 5px 0 #fff,6px 6px 0 #0006,8px 8px 0 #fff,9px 9px 0 #0006}
+.deck.small{box-shadow:2px 2px 0 #fff,3px 3px 0 #0006}
+.deck.empty{background:#0003;border:3px dashed #fff8;box-shadow:none}
+.deck.pulse{animation:pulse .5s}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.count{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);background:#ffe45e;color:#333;font-weight:900;border-radius:999px;padding:1px 12px;font-size:clamp(14px,3.4vw,22px);border:2px solid #fff;z-index:5}
+#center{position:relative;display:flex;justify-content:space-around;align-items:center;height:100%}
+.play{position:relative;width:var(--cw);height:var(--ch)}
+.card{position:absolute;inset:0;perspective:700px;transition:transform calc(.5s*var(--spd)) cubic-bezier(.2,.8,.3,1),opacity calc(.5s*var(--spd));will-change:transform}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform calc(.55s*var(--spd)) cubic-bezier(.3,1.3,.5,1)}
+.inner.up{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid #fff;box-shadow:0 3px 8px #0006}
+.back{background:var(--back)}
+.front{background:#fff;color:#222;transform:rotateY(180deg);display:flex;align-items:center;justify-content:center;border-color:#ccc}
+.front.red{color:#d92b3a}
+.front .big{font-size:calc(var(--cw)*.55);line-height:1}
+.front .crn{position:absolute;font-weight:900;font-size:calc(var(--cw)*.24);line-height:1;text-align:center}
+.front .crn.tl{left:6%;top:4%}.front .crn.br{right:6%;bottom:4%;transform:rotate(180deg)}
+.front .crn small{display:block;font-size:.8em}
+.card.win .front{box-shadow:0 0 0 4px #ffe45e,0 0 28px 8px #ffe45e}
+.card.lose{filter:brightness(.7)}
+:root{--back:repeating-linear-gradient(45deg,#c1272d 0 8px,#8f1a20 8px 16px)}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);font-size:clamp(40px,12vw,100px);font-weight:900;color:#ffe45e;text-shadow:0 5px 0 #c1272d,0 8px 14px #000a;pointer-events:none;z-index:40;letter-spacing:4px;white-space:nowrap}
+#banner.show{animation:bpop 1s ease forwards}
+@keyframes bpop{0%{transform:translate(-50%,-50%) scale(0) rotate(-10deg)}30%{transform:translate(-50%,-50%) scale(1.2) rotate(4deg)}60%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-50%) scale(1)}}
+#bottom{text-align:center;padding:6px 0 2px;min-height:96px}
+#status{font-size:clamp(15px,3.6vw,22px);font-weight:700;min-height:28px;text-shadow:0 2px 0 #0006}
+#flip{margin-top:4px;font-size:clamp(22px,5vw,34px);font-weight:900;border:none;border-radius:999px;padding:12px 44px;background:linear-gradient(#ffe45e,#ffb300);color:#4a2c00;cursor:pointer;box-shadow:0 6px 0 #b36b00,0 10px 16px #0006;font-family:inherit}
+#flip:active{transform:translateY(4px);box-shadow:0 2px 0 #b36b00}
+#flip:disabled{opacity:.45;cursor:default}
+.overlay{position:fixed;inset:0;background:radial-gradient(ellipse at center,#0b5a34ee,#03200fee);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:100;text-align:center;padding:16px;overflow:auto}
+.overlay.hidden{display:none}
+.overlay h2{margin:0;font-size:clamp(34px,9vw,72px);color:#ffe45e;text-shadow:0 4px 0 #c1272d}
+.overlay p{margin:0;font-size:clamp(16px,3.6vw,24px);font-weight:700}
+.bigbtn{font-family:inherit;font-size:clamp(20px,4.6vw,30px);font-weight:900;border:none;border-radius:20px;padding:14px 26px;color:#fff;cursor:pointer;box-shadow:0 6px 0 #0006;min-width:min(86vw,360px)}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.pink{background:#ff4f9a}.blue{background:#3b82f6}.gold{background:#ffb300;color:#4a2c00}.gray{background:#6b7a8f}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{font-family:inherit;font-size:clamp(14px,3.2vw,19px);font-weight:800;border:3px solid #fff7;background:#0004;color:#fff;border-radius:999px;padding:8px 16px;cursor:pointer}
+.chip.on{background:#ffe45e;color:#333;border-color:#fff}
+.bigav{width:clamp(110px,26vw,190px);aspect-ratio:1;border-radius:50%;border:6px solid #ffe45e;background:#fff8;overflow:hidden;animation:cheer 1.2s infinite}
+.pick{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pick .bigav{animation:none;width:clamp(90px,22vw,150px)}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:200;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚔️ WAR!</h1>
+    <div class="tools">
+      <button class="tbtn" id="autoBtn">▶▶ Auto</button>
+      <button class="tbtn on" id="sndBtn">🔊</button>
+      <button class="tbtn" id="menuBtn">☰ Menu</button>
+    </div>
+  </header>
+  <div id="table">
+    <div class="panel" id="pL"></div>
+    <div id="center">
+      <div class="play" id="playL"></div>
+      <div class="play" id="playR"></div>
+      <div id="banner">WAR!</div>
+    </div>
+    <div class="panel" id="pR"></div>
+  </div>
+  <div id="bottom">
+    <div id="status"></div>
+    <button id="flip">FLIP!</button>
+  </div>
+</div>
+
+<div class="overlay" id="menu">
+  <h2>⚔️ WAR! ⚔️</h2>
+  <div id="menuMain" class="pick" style="gap:14px">
+    <p>Highest card wins. Tie? That means WAR!</p>
+    <button class="bigbtn pink" id="m2p">👧 Lillian vs Nolan 👦</button>
+    <button class="bigbtn gray" id="mcpu">🤖 Play the Computer</button>
+    <p style="margin-top:6px">How long a game?</p>
+    <div class="row"><button class="chip on" data-n="10">Quick (10 each)</button><button class="chip" data-n="26">Full deck (26 each)</button></div>
+  </div>
+  <div id="menuWho" class="pick hidden" style="display:none">
+    <p>Who is playing against the computer?</p>
+    <div class="row">
+      <div class="pick"><div class="bigav" id="whoL"></div><button class="bigbtn pink" style="min-width:150px" id="pickL">Lillian</button></div>
+      <div class="pick"><div class="bigav" id="whoN"></div><button class="bigbtn blue" style="min-width:150px" id="pickN">Nolan</button></div>
+    </div>
+    <button class="chip" id="whoBack">← Back</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="end">
+  <div class="bigav" id="endAv"></div>
+  <h2 id="endTitle">Winner!</h2>
+  <p id="endSub"></p>
+  <button class="bigbtn gold" id="again">Play again</button>
+  <button class="bigbtn gray" id="toMenu">Back to menu</button>
+</div>
+
+<script>
+// ---------- characters ----------
+function svgAvatar(kind){
+  const head=(skin)=>`<circle cx="50" cy="44" r="23" fill="${skin}"/>`;
+  const face=`<circle cx="42" cy="44" r="3" fill="#222"/><circle cx="58" cy="44" r="3" fill="#222"/><path d="M41 54 Q50 62 59 54" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="36" cy="51" r="4" fill="#ff9aa2" opacity=".6"/><circle cx="64" cy="51" r="4" fill="#ff9aa2" opacity=".6"/>`;
+  if(kind==='lillian') return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffd6ea"/>
+    <ellipse cx="80" cy="55" rx="9" ry="20" fill="#7b4a2b" transform="rotate(-20 80 55)"/>
+    <path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#ff5fa2"/>
+    ${head('#f7cfae')}
+    <path d="M27 44 Q26 18 50 18 Q74 18 73 44 Q66 30 50 30 Q34 30 27 44Z" fill="#7b4a2b"/>
+    ${face}
+    <path d="M70 26 l8 -8 l2 10 l-10 -2z M70 26 l-8 -8 l-2 10 l10 -2z" fill="#ff2e88"/><circle cx="70" cy="26" r="3" fill="#ff2e88"/>
+    <path d="M50 78 l-5 12 l10 0z" fill="#ffe45e"/><circle cx="50" cy="92" r="0" fill="#fff"/>
+    <path d="M50 76 l3 6 l-6 0z" fill="#fff" opacity=".0"/></svg>`;
+  if(kind==='nolan') return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#cfe4ff"/>
+    <path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#2f6fe4"/>
+    ${head('#f7cfae')}
+    <path d="M27 42 Q24 16 50 17 Q76 16 73 42 Q70 30 60 28 Q50 34 40 28 Q30 30 27 42Z" fill="#6b4226"/>
+    ${face}
+    <circle cx="38" cy="88" r="8" fill="#fff" stroke="#c1272d" stroke-width="1.5"/><path d="M33 84 q4 4 0 8 M43 84 q-4 4 0 8" stroke="#c1272d" stroke-width="1.5" fill="none"/>
+    <rect x="52" y="76" width="6" height="22" rx="3" fill="#c98a4b" transform="rotate(30 55 87)"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#dfe6ee"/>
+    <path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#8e9aaf"/>
+    <line x1="50" y1="14" x2="50" y2="24" stroke="#555" stroke-width="3"/><circle cx="50" cy="12" r="4" fill="#ff4f4f"/>
+    <rect x="26" y="24" width="48" height="42" rx="10" fill="#b8c4d4" stroke="#6b7a8f" stroke-width="3"/>
+    <rect x="35" y="36" width="10" height="10" rx="2" fill="#37c6ff"/><rect x="55" y="36" width="10" height="10" rx="2" fill="#37c6ff"/>
+    <rect x="38" y="54" width="24" height="6" rx="2" fill="#555"/><path d="M44 54v6M50 54v6M56 54v6" stroke="#b8c4d4" stroke-width="2"/></svg>`;
+}
+const KINDS={
+  lillian:{name:'Lillian',color:'#ff4f9a',win:['Yay!','Sparkly!','I win!','Woo-hoo!'],lose:['Oh no!','Aw!']},
+  nolan:{name:'Nolan',color:'#3b82f6',win:['Boom!','Home run!','Got it!','Yes!'],lose:['Oops!','Aw man!']},
+  robo:{name:'Robo',color:'#8e9aaf',win:['BEEP BOOP!','Computed!','Easy!'],lose:['Error!','Does not compute!']}
+};
+
+// ---------- sound ----------
+let audio=null,sndOn=true;
+function actx(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return audio}
+function tone(f,d,type='sine',vol=.15,delay=0,slide=0){
+  if(!sndOn)return;const a=actx();if(!a)return;
+  const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);
+}
+const sfx={
+  deal(){tone(220,.07,'triangle',.1,0,-60)},
+  flip(){tone(700,.08,'square',.07,0,-400);tone(500,.06,'square',.05,.05)},
+  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.15,'triangle',.14,i*.07))},
+  war(){tone(90,.3,'sawtooth',.2,0,-30);tone(90,.3,'sawtooth',.2,.35,-30);tone(70,.5,'sawtooth',.25,.7,-20)},
+  cheer(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.2,'triangle',.15,i*.12))},
+  pick(){tone(600,.08,'sine',.1)}
+};
+
+// ---------- cards ----------
+const SUITS=['♠','♥','♦','♣'];
+const RANKLBL={11:'J',12:'Q',13:'K',14:'A'};
+const FACEART={11:'🤺',12:'👸',13:'🤴',14:null};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fullDeck(){const d=[];for(const s of SUITS)for(let r=2;r<=14;r++)d.push({r,s});return d}
+function mkCard(c){
+  const lbl=RANKLBL[c.r]||c.r,red=c.s==='♥'||c.s==='♦';
+  const art=FACEART[c.r]?FACEART[c.r]:c.s;
+  const el=document.createElement('div');el.className='card';
+  el.innerHTML=`<div class="inner"><div class="face back"></div><div class="face front ${red?'red':''}"><div class="crn tl">${lbl}<small>${c.s}</small></div><div class="big">${art}</div><div class="crn br">${lbl}<small>${c.s}</small></div></div></div>`;
+  return el;
+}
+
+// ---------- game state ----------
+const $=id=>document.getElementById(id);
+let S={mode:'2p',kinds:{L:'lillian',R:'nolan'},per:10};
+let deck={L:[],R:[]},play={L:[],R:[]},busy=false,over=false,auto=false,rounds=0,wars=0,gen=0;
+const spd=()=>auto?.55:1;
+const T=ms=>new Promise(r=>setTimeout(r,ms*spd()));
+const cap=()=>S.per<=10?250:500;
+
+function buildPanels(){
+  for(const side of ['L','R']){
+    const k=KINDS[S.kinds[side]];
+    const p=$('p'+side);p.style.setProperty('--pc',k.color);
+    p.innerHTML=`<div class="avwrap"><div class="bubble" id="bub${side}"></div><div class="avatar" id="av${side}">${svgAvatar(S.kinds[side])}</div></div>
+      <div class="name" style="color:${k.color==='#8e9aaf'?'#dfe6ee':'#fff'}">${k.name}</div>
+      <div class="deckwrap"><div class="deck" id="deck${side}"></div><div class="count" id="cnt${side}">0</div></div>`;
+    $('deck'+side).onclick=()=>round();
+  }
+}
+function updateCounts(){
+  for(const s of ['L','R']){
+    const n=deck[s].length,d=$('deck'+s);
+    $('cnt'+s).textContent=n;
+    d.className='deck '+(n>18?'big':n>8?'med':n>0?'small':'empty');
+  }
+}
+function pulse(s){const d=$('deck'+s);d.classList.remove('pulse');void d.offsetWidth;d.classList.add('pulse')}
+function setStatus(t){$('status').textContent=t}
+function bubble(side,txt){const b=$('bub'+side);b.textContent=txt;b.classList.add('show');setTimeout(()=>b.classList.remove('show'),1400*spd()+300)}
+function anim(side,cls){const a=$('av'+side);a.classList.remove('cheer','sad');void a.offsetWidth;a.classList.add(cls)}
+function banner(t){const b=$('banner');b.textContent=t;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
+
+function startGame(){
+  gen++;
+  const all=shuffle(fullDeck()).slice(0,S.per*2);
+  deck.L=all.slice(0,S.per);deck.R=all.slice(S.per);
+  for(const s of ['L','R']){play[s].forEach(e=>e.remove());play[s]=[]}
+  rounds=0;wars=0;busy=false;over=false;
+  buildPanels();updateCounts();
+  $('menu').classList.add('hidden');$('end').classList.add('hidden');
+  setStatus(S.mode==='cpu'?'Tap FLIP to play the computer!':'Tap FLIP! Highest card wins.');
+  $('flip').disabled=false;
+  if(auto)setTimeout(()=>round(),600);
+}
+
+function center(el){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function layout(side){
+  const arr=play[side],n=arr.length,dir=side==='L'?-1:1;
+  const cw=parseFloat(getComputedStyle($('playL')).width);
+  arr.forEach((el,i)=>{const k=n-1-i;el.style.transform=`translate(${dir*k*cw*.22}px,${(k%2)*5}px) rotate(${dir*k*2.5}deg)`;el.style.zIndex=i+1});
+}
+async function draw(side,up,pot){
+  const c=deck[side].shift();pot.push(c);updateCounts();sfx.deal();
+  const el=mkCard(c);play[side].push(el);
+  const slot=$('play'+side),from=center($('deck'+side)),to=center(slot);
+  el.style.transition='none';el.style.transform=`translate(${from.x-to.x}px,${from.y-to.y}px)`;
+  slot.appendChild(el);void el.offsetWidth;el.style.transition='';layout(side);
+  await T(450);
+  if(up){el.querySelector('.inner').classList.add('up');sfx.flip();await T(550)}
+  return {c,el};
+}
+async function collect(w,pot){
+  const tgt=center($('deck'+w));
+  const all=[...play.L,...play.R];
+  all.forEach((el,i)=>{
+    const side=play.L.includes(el)?'L':'R',base=center($('play'+side));
+    el.style.zIndex=50+i;
+    el.style.transition=`transform ${.6*spd()}s ease-in ${i*.05*spd()}s,opacity ${.6*spd()}s ${i*.05*spd()}s`;
+    el.style.transform=`translate(${tgt.x-base.x}px,${tgt.y-base.y}px) scale(.45) rotate(${w==='L'?-20:20}deg)`;el.style.opacity='.2';
+  });
+  await T(700+all.length*50);
+  all.forEach(e=>e.remove());play.L=[];play.R=[];
+  deck[w].push(...shuffle(pot.slice()));updateCounts();pulse(w);sfx.win();
+  await T(200);
+}
+
+async function round(){
+  if(busy||over)return;busy=true;$('flip').disabled=true;
+  const myGen=gen;
+  try{
+  rounds++;let level=0;const pot=[];setStatus('');
+  while(true){
+    if(myGen!==gen)return;
+    if(!deck.L.length||!deck.R.length){
+      const w=deck.L.length?'L':deck.R.length?'R':null;
+      if(w&&pot.length)await collect(w,pot);
+      return finish(w);
+    }
+    if(level>0){
+      wars++;banner('WAR!');sfx.war();setStatus('It is a tie! Everyone puts down cards...');await T(1000);
+      for(let i=0;i<3;i++){
+        const jobs=[];
+        if(deck.L.length>1)jobs.push(draw('L',false,pot));
+        if(deck.R.length>1)jobs.push(draw('R',false,pot));
+        if(!jobs.length)break;
+        await Promise.all(jobs);await T(120);
+      }
+      if(myGen!==gen)return;
+    }
+    const [a,b]=await Promise.all([draw('L',true,pot),draw('R',true,pot)]);
+    if(myGen!==gen)return;
+    if(a.c.r===b.c.r){level++;setStatus('Same card!');await T(500);continue;}
+    const w=a.c.r>b.c.r?'L':'R',l=w==='L'?'R':'L';
+    (w==='L'?a:b).el.classList.add('win');(w==='L'?b:a).el.classList.add('lose');
+    const wk=KINDS[S.kinds[w]],lk=KINDS[S.kinds[l]];
+    anim(w,'cheer');anim(l,'sad');bubble(w,wk.win[Math.floor(Math.random()*wk.win.length)]);
+    setStatus(level>0?`${wk.name} wins the WAR and takes ${pot.length} cards!`:`${wk.name} takes the cards!`);
+    await T(900);
+    await collect(w,pot);
+    break;
+  }
+  if(myGen!==gen)return;
+  if(!deck.L.length||!deck.R.length)return finish(deck.L.length?'L':'R');
+  if(rounds>=cap())return finish(deck.L.length>deck.R.length?'L':deck.R.length>deck.L.length?'R':null,true);
+  busy=false;
+  if(auto)setTimeout(()=>{if(myGen===gen)round()},350*spd());
+  else{$('flip').disabled=false;setStatus('Tap FLIP for the next round!')}
+  }catch(e){console.error(e);busy=false;$('flip').disabled=false}
+}
+
+function confetti(){
+  const cols=['#ff4f9a','#3b82f6','#ffe45e','#4ade80','#fff','#ff8a3d'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');c.className='conf';
+    c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
+    c.style.animationDuration=(2+Math.random()*2.5)+'s';c.style.animationDelay=Math.random()*1.2+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),6000);
+  }
+}
+function finish(w,capped){
+  over=true;busy=false;$('flip').disabled=true;
+  setTimeout(()=>{
+    if(w){
+      const k=S.kinds[w],kk=KINDS[k];
+      $('endAv').innerHTML=svgAvatar(k);$('endAv').style.borderColor=kk.color;
+      $('endTitle').textContent=`${kk.name} wins!`;
+      const lose=KINDS[S.kinds[w==='L'?'R':'L']];
+      $('endSub').textContent=(S.mode==='cpu'&&k==='robo')?`The computer won this time. Try again!`:`${rounds} rounds and ${wars} war${wars===1?'':'s'}. Great game${S.mode==='2p'?`, ${lose.name}!`:'!'}`;
+      sfx.cheer();confetti();
+    }else{
+      $('endAv').innerHTML=svgAvatar('robo');$('endTitle').textContent="It's a tie!";$('endSub').textContent='Wow, nobody could win!';
+    }
+    $('end').classList.remove('hidden');
+  },900);
+}
+
+// ---------- menu wiring ----------
+function setPer(n){S.per=n;document.querySelectorAll('.chip[data-n]').forEach(c=>c.classList.toggle('on',+c.dataset.n===n))}
+document.querySelectorAll('.chip[data-n]').forEach(c=>c.onclick=()=>{sfx.pick();setPer(+c.dataset.n)});
+$('m2p').onclick=()=>{actx();sfx.pick();S.mode='2p';S.kinds={L:'lillian',R:'nolan'};startGame()};
+$('mcpu').onclick=()=>{actx();sfx.pick();$('menuMain').style.display='none';$('menuWho').style.display='flex'};
+$('whoBack').onclick=()=>{$('menuWho').style.display='none';$('menuMain').style.display='flex'};
+$('whoL').innerHTML=svgAvatar('lillian');$('whoN').innerHTML=svgAvatar('nolan');
+$('pickL').onclick=()=>{S.mode='cpu';S.kinds={L:'lillian',R:'robo'};startGame()};
+$('pickN').onclick=()=>{S.mode='cpu';S.kinds={L:'nolan',R:'robo'};startGame()};
+$('flip').onclick=()=>{actx();round()};
+$('again').onclick=()=>startGame();
+function toMenu(){gen++;busy=false;over=false;$('end').classList.add('hidden');$('menuWho').style.display='none';$('menuMain').style.display='flex';$('menu').classList.remove('hidden')}
+$('toMenu').onclick=toMenu;$('menuBtn').onclick=toMenu;
+$('autoBtn').onclick=()=>{auto=!auto;$('autoBtn').classList.toggle('on',auto);document.documentElement.style.setProperty('--spd',spd());if(auto&&!busy&&!over&&$('menu').classList.contains('hidden'))round()};
+$('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').classList.toggle('on',sndOn);$('sndBtn').textContent=sndOn?'🔊':'🔇'};
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&$('menu').classList.contains('hidden')&&$('end').classList.contains('hidden')){e.preventDefault();round()}});
+buildPanels();
+</script>
+</body>
+</html>
